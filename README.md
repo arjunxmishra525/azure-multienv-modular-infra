@@ -1,9 +1,9 @@
 # Azure Multi-Environment Modular Terraform Infra & ADO Pipeline
 
-[![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.6.0-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)](https://www.terraform.io/)
-[![Azure Pipelines](https://img.shields.io/badge/Azure%20DevOps-feature%20%E2%86%92%20PR%20%E2%86%92%20main-0078D7?style=for-the-badge&logo=azuredevops&logoColor=white)](#azure-devops-pipeline-workflow)
-[![Azure](https://img.shields.io/badge/Microsoft%20Azure-Multi--Environment-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)](#infrastructure-architecture)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](./LICENSE)
+[![Terraform](./.github/badges/terraform.svg)](https://www.terraform.io/)
+[![Azure Pipelines](./.github/badges/azure-devops.svg)](#azure-devops-pipeline-workflow)
+[![Azure](./.github/badges/microsoft-azure.svg)](#infrastructure-architecture)
+[![License: MIT](./.github/badges/license-mit.svg)](./LICENSE)
 
 Modular multi-environment (`dev`, `qa`, `prod`) **Azure 3-Tier Infrastructure-as-Code** repository paired with an **Azure DevOps YAML pipeline** (`azure-pipelines.yml`) implementing **feature-branch Terraform validation & plan**, **`ManualValidation@1` approval**, **automated REST API Pull Request creation to `main`**, and **controlled `main`-branch deployment** using `TerraformTask@5`.
 

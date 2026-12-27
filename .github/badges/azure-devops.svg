@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="324" height="28" role="img" aria-label="AZURE DEVOPS: FEATURE -> PR -> MAIN">
+  <title>AZURE DEVOPS: FEATURE -> PR -> MAIN</title>
+  <g shape-rendering="crispEdges">
+    <rect width="136" height="28" fill="#555555"/>
+    <rect x="136" width="188" height="28" fill="#0078D7"/>
+  </g>
+  <g fill="#ffffff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="100">
+    <svg x="9" y="7" width="14" height="14" viewBox="0 0 24 24" fill="#ffffff"><path d="M22 3.41v13.18l-5.22 4.41-7.43-2.69V21l-5.17-6.77 12.6 1V5.6L9.35 3.1V6L4.18 9.24v5.52L2 13.95V8.18l7.35-4.9L16.78 1 22 3.41z"/></svg>
+    <text transform="scale(.1)" x="780" y="175" textLength="960">AZURE DEVOPS</text>
+    <text transform="scale(.1)" x="2300" y="175" textLength="1680" font-weight="bold">FEATURE -&gt; PR -&gt; MAIN</text>
+  </g>
+</svg>
