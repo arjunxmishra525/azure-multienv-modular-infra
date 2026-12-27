@@ -1,0 +1,18 @@
+unique_suffix  = "qa01"
+waf_mode       = "Prevention"
+appgw_capacity = 2
+admin_username = "azureadmin"
+
+vm_sizes = {
+  frontend = "Standard_D2s_v5"
+  backend  = "Standard_D2s_v5"
+  database = "Standard_D4s_v5"
+}
+
+governance_tags = {
+  owner               = "Arjun Mishra"
+  cost_center         = "Platform-QA"
+  project             = "Azure-MultiRegion-3Tier"
+  managed_by          = "Terraform"
+  data_classification = "Confidential"
+}

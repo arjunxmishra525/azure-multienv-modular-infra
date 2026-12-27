@@ -1,0 +1,18 @@
+unique_suffix  = "pr01"
+waf_mode       = "Prevention"
+appgw_capacity = 2
+admin_username = "azureadmin"
+
+vm_sizes = {
+  frontend = "Standard_D4s_v5"
+  backend  = "Standard_D4s_v5"
+  database = "Standard_E4s_v5"
+}
+
+governance_tags = {
+  owner               = "Arjun Mishra"
+  cost_center         = "Platform-Prod"
+  project             = "Azure-MultiRegion-3Tier"
+  managed_by          = "Terraform"
+  data_classification = "Confidential"
+}

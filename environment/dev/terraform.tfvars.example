@@ -1,0 +1,18 @@
+unique_suffix  = "dv01"
+waf_mode       = "Detection"
+appgw_capacity = 1
+admin_username = "azureadmin"
+
+vm_sizes = {
+  frontend = "Standard_B2s"
+  backend  = "Standard_B2ms"
+  database = "Standard_D2s_v5"
+}
+
+governance_tags = {
+  owner               = "Arjun Mishra"
+  cost_center         = "Platform-Dev"
+  project             = "Azure-MultiRegion-3Tier"
+  managed_by          = "Terraform"
+  data_classification = "Internal"
+}

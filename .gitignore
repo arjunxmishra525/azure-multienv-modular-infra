@@ -1,0 +1,33 @@
+# Terraform state, plan binaries, and local cache
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+plan.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Variable files containing secrets (commit only *.tfvars.example)
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Sensitive credentials and environment files
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.cer
+*.pub
+
+# OS and IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

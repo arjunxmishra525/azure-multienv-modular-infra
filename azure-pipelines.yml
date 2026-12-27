@@ -1,0 +1,187 @@
+trigger:
+  branches:
+    include:
+      - feature/*
+      - main
+
+pr:
+  enabled: false
+
+pool:
+  name: arjun
+
+parameters:
+  - name: Environment
+    displayName: Select Environment
+    default: dev
+    type: string
+    values:
+      - dev
+      - qa
+      - prod
+
+stages:
+  - stage: build
+    displayName: Build & Terraform Plan (${{ parameters.Environment }})
+    condition: or(startsWith(variables['Build.SourceBranch'], 'refs/heads/feature/'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Terraforminit
+        displayName: Terraform Init, Validate & Plan
+        steps:
+          - task: TerraformTask@5
+            displayName: Code Format
+            inputs:
+              provider: 'azurerm'
+              command: 'custom'
+              workingDirectory: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}'
+              outputTo: 'console'
+              customCommand: 'fmt'
+              environmentServiceNameAzureRM: 'arjun_sp'
+
+          - task: TerraformTask@5
+            displayName: Terraform Init
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              workingDirectory: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}'
+              backendServiceArm: 'arjun_sp'
+              backendAzureRmResourceGroupName: 'comman_rg'
+              backendAzureRmStorageAccountName: 'commonstorage25122026'
+              backendAzureRmContainerName: 'arjun-tfstate'
+              backendAzureRmKey: '${{ parameters.Environment }}.terraform.tfstate'
+
+          - task: TerraformTask@5
+            displayName: Terraform Validate
+            inputs:
+              provider: 'azurerm'
+              command: 'validate'
+              workingDirectory: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}'
+
+          - task: TerraformTask@5
+            displayName: Plan Generated
+            inputs:
+              provider: 'azurerm'
+              command: 'plan'
+              workingDirectory: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}'
+              commandOptions: '-out=plan.tfplan'
+              environmentServiceNameAzureRM: 'arjun_sp'
+
+          - task: PublishBuildArtifacts@1
+            displayName: Publishing The Artifact
+            inputs:
+              PathtoPublish: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}/plan.tfplan'
+              ArtifactName: 'infra-${{ parameters.Environment }}-tfplan'
+              publishLocation: 'Container'
+
+  - stage: ManualApproval
+    displayName: Manual Approval (feature/*)
+    dependsOn:
+      - build
+    condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/heads/feature/'))
+    pool:
+      name: server
+    jobs:
+      - job: Approval
+        displayName: Approval
+        steps:
+          - task: ManualValidation@1
+            inputs:
+              notifyUsers: 'arjun1@b18g103.online'
+              approvers: 'arjun1@b18g103.online'
+              instructions: 'Please review the Terraform plan artifact (infra-${{ parameters.Environment }}-tfplan) for $(Build.SourceBranchName) and approve to automatically raise a PR to main.'
+              onTimeout: 'reject'
+
+  - stage: RaisePR
+    displayName: Raise Pull Request to main
+    dependsOn:
+      - ManualApproval
+    condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/heads/feature/'))
+    jobs:
+      - job: CreatePR
+        displayName: Create PR to main
+        steps:
+          - checkout: none
+          - task: PowerShell@2
+            displayName: Create Pull Request via Azure DevOps REST API
+            env:
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+              ORG_URL: $(System.CollectionUri)
+              PROJECT: $(System.TeamProject)
+              REPO_ID: $(Build.Repository.ID)
+              SOURCE_BRANCH: $(Build.SourceBranch)
+              SOURCE_BRANCH_NAME: $(Build.SourceBranchName)
+              TARGET_BRANCH: refs/heads/main
+              BUILD_NUMBER: $(Build.BuildNumber)
+            inputs:
+              targetType: 'inline'
+              errorActionPreference: 'stop'
+              script: |
+                $baseUrl = "$($env:ORG_URL)$($env:PROJECT)/_apis/git/repositories/$($env:REPO_ID)/pullrequests"
+                $headers = @{
+                  Authorization  = "Bearer $($env:SYSTEM_ACCESSTOKEN)"
+                  "Content-Type" = "application/json"
+                }
+
+                $encodedSource = [System.Uri]::EscapeDataString($env:SOURCE_BRANCH)
+                $encodedTarget = [System.Uri]::EscapeDataString($env:TARGET_BRANCH)
+                $checkUrl = "$($baseUrl)?searchCriteria.sourceRefName=$encodedSource&searchCriteria.targetRefName=$encodedTarget&searchCriteria.status=active&api-version=7.1"
+
+                Write-Host "Checking if an active PR already exists from $($env:SOURCE_BRANCH) to $($env:TARGET_BRANCH)..."
+                $existingPr = Invoke-RestMethod -Uri $checkUrl -Method Get -Headers $headers
+
+                if ($existingPr.count -gt 0) {
+                  Write-Host "An active PR (#$($existingPr.value[0].pullRequestId)) already exists from $($env:SOURCE_BRANCH) to $($env:TARGET_BRANCH). Skipping creation."
+                  exit 0
+                }
+
+                Write-Host "Creating Pull Request from $($env:SOURCE_BRANCH) to $($env:TARGET_BRANCH)..."
+                $body = @{
+                  sourceRefName = $env:SOURCE_BRANCH
+                  targetRefName = $env:TARGET_BRANCH
+                  title         = "Merge $($env:SOURCE_BRANCH_NAME) into main"
+                  description   = "Automated PR created after Terraform build, validation, plan, and manual approval passed in pipeline run $($env:BUILD_NUMBER)."
+                } | ConvertTo-Json -Depth 5
+
+                $createUrl = "$($baseUrl)?api-version=7.1"
+                $response = Invoke-RestMethod -Uri $createUrl -Method Post -Headers $headers -Body $body
+
+                Write-Host "Pull Request #$($response.pullRequestId) raised successfully: $($response.url)"
+
+  - stage: Deployment
+    displayName: Deployment (main - ${{ parameters.Environment }})
+    dependsOn:
+      - build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: TerraformApply
+        displayName: Terraform Apply
+        steps:
+          - task: TerraformTask@5
+            displayName: Terraform Init
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              workingDirectory: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}'
+              backendServiceArm: 'arjun_sp'
+              backendAzureRmResourceGroupName: 'comman_rg'
+              backendAzureRmStorageAccountName: 'commonstorage25122026'
+              backendAzureRmContainerName: 'arjun-tfstate'
+              backendAzureRmKey: '${{ parameters.Environment }}.terraform.tfstate'
+
+          - task: DownloadBuildArtifacts@1
+            displayName: Artifact Downloading
+            inputs:
+              buildType: 'current'
+              downloadType: 'single'
+              artifactName: 'infra-${{ parameters.Environment }}-tfplan'
+              downloadPath: '$(System.ArtifactsDirectory)'
+              cleanDestinationFolder: true
+
+          - task: TerraformTask@5
+            displayName: Deployment Started
+            inputs:
+              provider: 'azurerm'
+              command: 'apply'
+              workingDirectory: '$(Build.SourcesDirectory)/environment/${{ parameters.Environment }}'
+              commandOptions: '-auto-approve "$(System.ArtifactsDirectory)/infra-${{ parameters.Environment }}-tfplan/plan.tfplan"'
+              environmentServiceNameAzureRM: 'arjun_sp'
