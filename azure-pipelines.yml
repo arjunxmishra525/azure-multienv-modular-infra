@@ -77,8 +77,8 @@ stages:
     steps:
     - task: ManualValidation@1
       inputs:
-        notifyUsers: 'arjun1@b18g103.online'
-        approvers: 'arjun1@b18g103.online'
+        notifyUsers: 'ARJUN1@domain.com'
+        approvers: 'ARJUN1@domain.com'
         instructions: 'Please review the Terraform plan artifact (infra-dev-tfplan) for $(Build.SourceBranchName) and approve to automatically raise a PR to main.'
         onTimeout: 'reject'
 - stage: RaisePR
